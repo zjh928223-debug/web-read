@@ -6,9 +6,9 @@
     </div>
   </Teleport>
   <Teleport to="#reader-background-settings-root">
-    <section class="reader-settings-group rw:flex rw:flex-col rw:gap-4 rw:p-5" aria-labelledby="reader-background-title">
+    <section class="reader-settings-group" aria-labelledby="reader-background-title">
       <h3 id="reader-background-title" class="rw:m-0">阅读背景</h3>
-      <div class="rw:flex rw:flex-wrap rw:items-center rw:gap-4">
+      <div class="reader-settings-row rw:flex rw:flex-wrap rw:items-center">
         <Button type="button" variant="floating" size="reader" data-ui-owner="reader"
           :disabled="busy" @click="fileInput?.click()">{{ busy ? '正在处理图片…' : image ? '替换背景图片' : '选择背景图片' }}</Button>
         <Button type="button" variant="floating" size="reader" data-ui-owner="reader"
@@ -16,7 +16,7 @@
         <input id="reader-background-file" ref="fileInput" type="file" hidden
           accept="image/jpeg,image/png,image/webp,image/gif,image/avif" @change="chooseImage" />
       </div>
-      <div class="rw:flex rw:flex-wrap rw:items-center rw:gap-4">
+      <div class="reader-settings-row rw:flex rw:flex-wrap rw:items-center">
         <label for="reader-background-fit">显示方式</label>
         <select id="reader-background-fit" v-model="fit" :disabled="!image || busy" @change="saveFit">
           <option value="scale-down">完整显示（小图不放大）</option>
@@ -29,7 +29,6 @@
           :disabled="!image || busy" :aria-valuetext="`${blur} 像素`" @change="saveBlur" />
         <output for="reader-background-blur">{{ blur }} px</output>
       </div>
-      <p class="rw:m-0">图片铺在整个白色阅读卡片背后的页面底层。仅模糊背景，文字与卡片保持清晰。自动保存在当前浏览器。</p>
       <p v-if="message" class="rw:m-0" role="status" aria-live="polite">{{ message }}</p>
     </section>
   </Teleport>

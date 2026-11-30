@@ -39,6 +39,12 @@
     var toggleAnnotationBubble = deps.toggleAnnotationBubble;
     var beginHoldChunkCn = deps.beginHoldChunkCn;
     var endHoldChunkCn = deps.endHoldChunkCn;
+    var heldChunkCnKey = null;
+    function releaseChunkCn() {
+      if (heldChunkCnKey === null) return;
+      heldChunkCnKey = null;
+      endHoldChunkCn();
+    }
     var toggleChunkCn = deps.toggleChunkCn;
     var toggleChunkShadow = deps.toggleChunkShadow;
     var handleBackwardClick = deps.handleBackwardClick;
@@ -82,8 +88,10 @@
       }
       else if (lowerKey === getChunkCnKey() && isChunkMode()) {
         e.preventDefault();
+        if (e.repeat) return;
         if (chunkCnHoldMode()) {
-          if (!e.repeat) beginHoldChunkCn();
+          heldChunkCnKey = lowerKey;
+          beginHoldChunkCn();
         } else {
           toggleChunkCn();
         }
@@ -115,19 +123,11 @@
 
     // === Keyup (chunk hold mode) ===
     listen(window, 'keyup', function (e) {
-      if (isInputLikeTargetFn(e.target)) return;
-      if (!isChunkMode()) return;
-      var key = e.key;
-      var lowerKey = key.toLowerCase();
-      if (lowerKey === getChunkCnKey() && chunkCnHoldMode()) {
-        endHoldChunkCn();
-      }
-    });
+      if (e.key.toLowerCase() === heldChunkCnKey) releaseChunkCn();
+    }, true);
 
     // === Blur (chunk hold mode) ===
-    listen(window, 'blur', function () {
-      if (chunkCnHoldMode()) endHoldChunkCn();
-    });
+    listen(window, 'blur', releaseChunkCn);
 
     // === Escape handler ===
     listen(document, 'keydown', function (e) {
@@ -138,7 +138,7 @@
 
     // === Mousedown (close panels on outside click) ===
     listen(document, 'mousedown', function (e) {
-      if (themeCustomPanel && !themeCustomPanel.hidden && themeControlsEl && !themeControlsEl.contains(e.target)) {
+      if (themeCustomPanel && !themeCustomPanel.hidden && !themeCustomPanel.contains(e.target) && !themeControlsEl?.contains(e.target)) {
         closeCustomThemePanel();
       }
     }, true);
@@ -345,7 +345,7 @@
         disposed = true;
         clearHotkeyWaiting(activeHotkeyInput);
         cleanups.splice(0).forEach(function (cleanup) { cleanup(); });
-        if (chunkCnHoldMode()) endHoldChunkCn();
+        releaseChunkCn();
       }
     };
     return activeKeyboardController;

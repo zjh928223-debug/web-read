@@ -4,7 +4,6 @@ export function createSessionStartupCleanupRuntime(deps = {}) {
   const state = deps.state || {};
   const namespace = deps.namespace || {};
   const localStorageApi = deps.localStorageApi;
-  const documentObject = deps.documentObject;
 
   async function clearPersistedChunkSession() {
     state.chunkItems = [];
@@ -25,8 +24,6 @@ export function createSessionStartupCleanupRuntime(deps = {}) {
     }
     await deps.deleteFromDB('chunkData');
     await deps.deleteFromDB('marks');
-    const toggleChunkBtn = documentObject.getElementById('toggle-chunk-btn');
-    if (toggleChunkBtn) toggleChunkBtn.innerText = 'AI切分';
     if (state.isChunkMode) {
       state.isChunkMode = false;
     }

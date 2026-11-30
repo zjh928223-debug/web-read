@@ -17,12 +17,18 @@ export function prepareReaderWordHover(event) {
   notifyBubbleWordHover?.(element)
 }
 
-export function getHoveredReaderWordIndex(documentObject) {
+function hoveredReaderIndex(documentObject, selector, attribute) {
   if (!documentObject?.defaultView?.matchMedia(hoverMediaQuery).matches) return -1
-  const element = documentObject.querySelector(
-    '.reading-area:not(.reader-view-hidden) span[data-word-index]:hover'
-  )
+  const element = documentObject.querySelector(selector)
   if (!element) return -1
-  const index = Number(element.dataset.wordIndex)
+  const index = Number(element.getAttribute(attribute))
   return Number.isInteger(index) && index >= 0 ? index : -1
+}
+
+export function getHoveredReaderWordIndex(documentObject) {
+  return hoveredReaderIndex(documentObject, '.reading-area:not(.reader-view-hidden) span[data-word-index]:hover', 'data-word-index')
+}
+
+export function getHoveredReaderChunkIndex(documentObject) {
+  return hoveredReaderIndex(documentObject, '#chunk-vue-container:not(.reader-view-hidden) .chunk-pair:hover [data-chunk-idx]', 'data-chunk-idx')
 }

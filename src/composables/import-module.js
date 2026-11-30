@@ -4,7 +4,6 @@
     var getIsChunkMode = deps.getIsChunkMode;
     var renderChunkMode = deps.renderChunkMode;
     var bridgeToPinia = deps.bridgeToPinia;
-    var toggleChunkBtn = deps.toggleChunkBtn;
     var enterChunkMode = deps.enterChunkMode;
 
     var cleanTextHelper = deps.cleanTextHelper;
@@ -263,7 +262,6 @@
         }
 
         state.hasAiChunkData = state.chunkItems.length > 0;
-        toggleChunkBtn.innerText = state.hasAiChunkData ? "AI切分(已就绪)" : "AI切分";
         if (state.hasAiChunkData && !getIsChunkMode() && typeof enterChunkMode === 'function') {
             enterChunkMode();
         } else if (getIsChunkMode()) {

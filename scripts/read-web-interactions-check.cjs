@@ -67,6 +67,16 @@ async function main() {
     { timeout: 15000 }
   );
 
+  await page.locator('#theme-toggle').click();
+  await page.locator('#theme-mode-dark').click();
+  const theme = page.locator('html');
+  assert.equal(await theme.getAttribute('data-theme'), 'dark', 'clicking the dark option should apply the theme');
+  assert.equal(await page.locator('#theme-custom-panel').isVisible(), true);
+  await page.locator('#theme-mode-light').click();
+  assert.equal(await theme.getAttribute('data-theme'), null);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#theme-custom-panel').isVisible(), false);
+
   const annotationImportUi = await page.evaluate(() => ({
     hasLightweightExportButton: !!document.getElementById('btn-export-annotation-lightweight'),
     hasLightweightImportButton: !!document.getElementById('btn-import-annotation-lightweight'),
@@ -166,7 +176,51 @@ async function main() {
     };
   });
 
-  await page.locator('#reader-settings-toggle').click();
+  const readerSettingsToggle = page.locator('#reader-settings-toggle');
+  await page.locator('#audio-player').evaluate(audio => audio.play());
+  await readerSettingsToggle.click();
+  await page.waitForFunction(() => document.getElementById('reader-settings').open && document.getElementById('audio-player').paused);
+  await readerSettingsToggle.click();
+  await page.waitForFunction(() => !document.getElementById('reader-settings').open && document.getElementById('audio-player').paused);
+  await readerSettingsToggle.click();
+  const readingTab = page.getByRole('tab', { name: '阅读', exact: true });
+  const appearanceTab = page.getByRole('tab', { name: '外观' });
+  const toolsTab = page.getByRole('tab', { name: '工具' });
+  const legacyTab = page.getByRole('tab', { name: '过时' });
+  assert.equal(await readingTab.getAttribute('aria-selected'), 'true');
+  assert.equal(await page.getByRole('button', { name: '关闭阅读设置' }).count(), 0);
+  const toolsTabBox = await toolsTab.boundingBox();
+  const legacyTabBox = await legacyTab.boundingBox();
+  assert.ok(legacyTabBox.x - toolsTabBox.x - toolsTabBox.width > 40, 'the legacy tab should sit apart on the right');
+  const triggerBox = await readerSettingsToggle.boundingBox();
+  const panelBox = await page.locator('#reader-settings').boundingBox();
+  const playerBox = await page.locator('#audio-player').boundingBox();
+  assert.ok(panelBox.y > triggerBox.y + triggerBox.height && panelBox.y < playerBox.y + playerBox.height,
+    'the settings panel should open below its button, overlapping the player row');
+  const articleTop = await page.locator('.reading-shell').evaluate(el => el.getBoundingClientRect().top);
+  await appearanceTab.hover();
+  await page.locator('#reader-background-title').waitFor();
+  await page.locator('#reader-background-title').hover();
+  assert.equal(await appearanceTab.getAttribute('aria-selected'), 'true', 'moving into the pane should keep the hovered tab open');
+  await toolsTab.hover();
+  await page.locator('#reader-hotkey-settings-title').waitFor();
+  const hotkeySizes = await page.locator('.reader-settings-hotkeys input').evaluateAll(inputs =>
+    inputs.map(input => [input.offsetWidth, input.offsetHeight])
+  );
+  assert.equal(new Set(hotkeySizes.map(size => size.join('x'))).size, 1);
+  assert.equal(await page.locator('#reader-file-settings-title').isVisible(), false);
+  await legacyTab.hover();
+  await page.locator('#reader-file-settings-title').waitFor();
+  const fileButtonSizes = await page.locator('.reader-settings-file-actions > :is(button,label)').evaluateAll(buttons =>
+    buttons.map(button => [button.offsetWidth, button.offsetHeight])
+  );
+  assert.equal(fileButtonSizes.length, 5);
+  assert.equal(new Set(fileButtonSizes.map(size => size.join('x'))).size, 1);
+  assert.equal(await page.locator('.reading-shell').evaluate(el => el.getBoundingClientRect().top), articleTop);
+  await readerSettingsToggle.click();
+  await readerSettingsToggle.click();
+  assert.equal(await readingTab.getAttribute('aria-selected'), 'true', 'reopening should start on 阅读');
+  await toolsTab.hover();
   await page.click('#hotkey-backward-input');
   const hotkeyWaitingUi = await page.evaluate(() => {
     const input = document.getElementById('hotkey-backward-input');
@@ -238,6 +292,7 @@ async function main() {
     spellcheck: document.getElementById('hotkey-chunk-cn-input').getAttribute('spellcheck')
   }));
 
+  await readingTab.hover();
   await page.click('.speed-btn[data-speed="1.25"]');
   await page.click('#toggle-follow');
   await page.evaluate(() => {
@@ -258,8 +313,9 @@ async function main() {
       activeSentence: document.querySelector('.sentence-active') ? document.querySelector('.sentence-active').id : ''
     };
   });
-  await page.click('#highlight-mode-btn');
-  await page.click('#highlight-mode-btn');
+  await page.click('[data-highlight-mode="0"]');
+  assert.equal(await page.locator('[data-highlight-mode="0"]').getAttribute('aria-pressed'), 'true');
+  await page.click('[data-highlight-mode="1"]');
   await page.evaluate(() => window.forceUpdateUI(document.getElementById('audio-player').currentTime));
   await page.waitForFunction(
     () => window.__interactionRuntimeState.highlightMode === 1 && window.__interactionStores.transcript.highlightMode === 1,
@@ -289,14 +345,34 @@ async function main() {
     buttonActive: document.getElementById('toggle-chunk-btn').classList.contains('active'),
     buttonText: document.getElementById('toggle-chunk-btn').textContent.trim()
   }));
+  const paragraph = page.locator('#chunk-vue-container .chunk-paragraph');
+  assert.equal(await paragraph.count(), 1);
+  await page.waitForFunction(() =>
+    document.querySelector('#chunk-vue-container .chunk-paragraph')?.checkVisibility({ contentVisibilityAuto: true })
+  );
+  assert.equal((await paragraph.innerText()).replace(/\s+/g, ' ').trim(), 'One two Second line Third line');
+  const modeButton = page.locator('#toggle-chunk-btn');
+  await page.click('#chunk-0');
+  await page.locator('#chunk-0.chunk-active').waitFor();
+  await modeButton.click();
+  assert.equal(await modeButton.innerText(), '普通文本');
+  await page.click('#word-0');
+  await page.locator('#segment-0.sentence-active').waitFor();
+  await modeButton.click();
+  assert.equal(await modeButton.innerText(), 'AI切分');
+  await page.locator('#chunk-0.chunk-active').waitFor();
   await page.click('#chunk-1');
   await page.waitForSelector('#chunk-1.chunk-active', { timeout: 10000 });
 
+  const readChunkLayout = () => paragraph.locator('.chunk-sentence').evaluateAll((sentences) =>
+    sentences.map((sentence) => {
+      const { x, y, width, height } = sentence.getBoundingClientRect();
+      return { x, y, width, height };
+    })
+  );
+  const chunkLayoutBeforeHold = await readChunkLayout();
   const chunkDefaults = await page.evaluate(() => {
-    const activeCn = document.querySelector('#chunk-1 .chunk-cn');
-    const inactiveCn = document.querySelector('#chunk-0 .chunk-cn');
-    const activeStyle = activeCn ? getComputedStyle(activeCn) : null;
-    const inactiveStyle = inactiveCn ? getComputedStyle(inactiveCn) : null;
+    const activeCn = document.getElementById('chunk-translation-1');
     return {
       stateMode: window.__interactionRuntimeState.chunkCnMode,
       stateHold: window.__interactionRuntimeState.chunkCnHoldMode,
@@ -307,9 +383,7 @@ async function main() {
       focusButtonText: document.getElementById('btn-chunk-focus').textContent.trim(),
       holdButtonText: document.getElementById('btn-chunk-cn-hold').textContent.trim(),
       rootFocusClass: document.getElementById('chunk-vue-container').classList.contains('cn-mode-focus'),
-      activeCnHidden: activeCn ? activeCn.classList.contains('hidden-cn') : null,
-      activeCnOpacity: activeStyle ? activeStyle.opacity : '',
-      inactiveCnOpacity: inactiveStyle ? inactiveStyle.opacity : '',
+      activeCnHidden: activeCn ? getComputedStyle(activeCn).visibility === 'hidden' : null,
       wordHighlights: Array.from(document.querySelectorAll('.word-highlight')).map((el) => el.id),
       highlightMode: window.__interactionRuntimeState.highlightMode,
       piniaActiveWordIdx: window.__interactionStores.transcript.activeWordIdx
@@ -318,57 +392,91 @@ async function main() {
   await page.keyboard.down('c');
   await page.waitForFunction(
     () => {
-      const activeCn = document.querySelector('#chunk-1 .chunk-cn');
-      return !!(activeCn && !activeCn.classList.contains('hidden-cn') && Number(getComputedStyle(activeCn).opacity) > 0.9);
+      const activeCn = document.getElementById('chunk-translation-1');
+      return activeCn && getComputedStyle(activeCn).visibility === 'visible';
     },
     null,
     { timeout: 5000 }
   );
   const chunkHoldDown = await page.evaluate(() => {
-    const activeCn = document.querySelector('#chunk-1 .chunk-cn');
-    const inactiveCn = document.querySelector('#chunk-0 .chunk-cn');
+    const activeCn = document.getElementById('chunk-translation-1');
+    const inactiveCn = document.getElementById('chunk-translation-0');
+    const activeEnglish = document.getElementById('chunk-1');
+    const englishRect = activeEnglish?.getBoundingClientRect();
+    const captionRect = activeCn?.parentElement.getBoundingClientRect();
     return {
       stateVisible: window.__interactionRuntimeState.chunkCnVisible,
       piniaVisible: window.__interactionStores.chunk.chunkCNVisible,
-      activeCnHidden: activeCn ? activeCn.classList.contains('hidden-cn') : null,
-      activeCnOpacity: activeCn ? getComputedStyle(activeCn).opacity : '',
-      inactiveCnOpacity: inactiveCn ? getComputedStyle(inactiveCn).opacity : ''
+      holding: window.__interactionStores.chunk.isHoldingChunkCn,
+      activeCnHidden: activeCn ? getComputedStyle(activeCn).visibility === 'hidden' : null,
+      activeCnVisible: !!activeCn && getComputedStyle(activeCn).visibility === 'visible',
+      inactiveCnVisible: !!inactiveCn && getComputedStyle(inactiveCn).visibility === 'visible',
+      translationFollowsEnglish: activeEnglish?.closest('.chunk-en')?.nextElementSibling === activeCn?.parentElement,
+      translationAligned: Math.abs(englishRect?.left - captionRect?.left) < 1
     };
   });
+  assert.deepEqual(await readChunkLayout(), chunkLayoutBeforeHold, 'showing the focused translation should keep sentence positions');
   await page.keyboard.up('c');
   await page.waitForFunction(
     () => {
-      const activeCn = document.querySelector('#chunk-1 .chunk-cn');
-      return !!(activeCn && activeCn.classList.contains('hidden-cn'));
+      const activeCn = document.getElementById('chunk-translation-1');
+      return activeCn && getComputedStyle(activeCn).visibility === 'hidden';
     },
     null,
     { timeout: 5000 }
   );
+  assert.deepEqual(await readChunkLayout(), chunkLayoutBeforeHold, 'hiding the focused translation should keep sentence positions');
   const chunkHoldUp = await page.evaluate(() => {
-    const activeCn = document.querySelector('#chunk-1 .chunk-cn');
+    const activeCn = document.getElementById('chunk-translation-1');
     return {
       stateVisible: window.__interactionRuntimeState.chunkCnVisible,
       piniaVisible: window.__interactionStores.chunk.chunkCNVisible,
-      activeCnHidden: activeCn ? activeCn.classList.contains('hidden-cn') : null
+      holding: window.__interactionStores.chunk.isHoldingChunkCn,
+      activeCnHidden: activeCn ? getComputedStyle(activeCn).visibility === 'hidden' : null
     };
   });
+  const hideAnnotation = page.getByRole('button', { name: '隐藏标注释义' });
+  if (await hideAnnotation.isVisible()) await hideAnnotation.click();
+  await page.locator('#chunk-2').hover();
+  await page.keyboard.down('c');
+  await page.locator('#chunk-translation-2').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#chunk-translation-1').isVisible(), false);
+  assert.equal(await page.locator('#chunk-1.chunk-active').count(), 1);
+  await page.keyboard.up('c');
+  await page.locator('#chunk-translation-2').waitFor({ state: 'hidden' });
   // Clicking the chunk closes reading settings; reopen before changing its controls.
   await page.waitForFunction(() => !document.getElementById('reader-settings').open);
   await page.locator('#reader-settings-toggle').click();
-  await page.click('#btn-chunk-focus');
+  await page.getByRole('button', { name: '全局', exact: true }).click();
   const chunkFocusToggledGlobal = await page.evaluate(() => ({
     stateMode: window.__interactionRuntimeState.chunkCnMode,
     piniaFocus: window.__interactionStores.chunk.chunkFocusMode,
     buttonText: document.getElementById('btn-chunk-focus').textContent.trim(),
     rootFocusClass: document.getElementById('chunk-vue-container').classList.contains('cn-mode-focus')
   }));
-  await page.click('#btn-chunk-focus');
+  await page.keyboard.down('c');
+  await page.locator('#chunk-translation-0').waitFor({ state: 'visible' });
+  assert.deepEqual(await readChunkLayout(), chunkLayoutBeforeHold, 'showing all translations should keep sentence positions');
+  await page.keyboard.up('c');
+  await page.locator('#chunk-translation-0').waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: '聚焦', exact: true }).click();
   const chunkFocusRestored = await page.evaluate(() => ({
     stateMode: window.__interactionRuntimeState.chunkCnMode,
     piniaFocus: window.__interactionStores.chunk.chunkFocusMode,
     buttonText: document.getElementById('btn-chunk-focus').textContent.trim(),
     rootFocusClass: document.getElementById('chunk-vue-container').classList.contains('cn-mode-focus')
   }));
+  await page.getByRole('button', { name: '持续', exact: true }).click();
+  await page.keyboard.press('c');
+  await page.locator('#chunk-translation-1').waitFor({ state: 'visible' });
+  if (await hideAnnotation.isVisible()) await hideAnnotation.click();
+  await page.click('#chunk-2');
+  assert.equal(await page.locator('#chunk-translation-1').isVisible(), true, 'the opened translation should stay visible after selecting another sentence');
+  await page.click('#chunk-1');
+  await page.keyboard.press('c');
+  await page.locator('#chunk-translation-1').waitFor({ state: 'hidden' });
+  await page.locator('#reader-settings-toggle').click();
+  await page.getByRole('button', { name: '按住', exact: true }).click();
 
   await page.evaluate(() => {
     window.__interactionRuntimeState.markedMap.set(2, { globalIndex: 2, word: 'Second', sourceType: 'test' });
@@ -553,12 +661,17 @@ async function main() {
       && chunkDefaults.highlightMode === 2
       && chunkDefaults.piniaActiveWordIdx === -1
       && chunkDefaults.wordHighlights.length === 0
-      && chunkHoldDown.stateVisible === true
-      && chunkHoldDown.piniaVisible === true
+      && chunkHoldDown.stateVisible === false
+      && chunkHoldDown.piniaVisible === false
+      && chunkHoldDown.holding === true
       && chunkHoldDown.activeCnHidden === false
-      && Number(chunkHoldDown.activeCnOpacity) > 0.9
+      && chunkHoldDown.activeCnVisible === true
+      && chunkHoldDown.inactiveCnVisible === false
+      && chunkHoldDown.translationFollowsEnglish === true
+      && chunkHoldDown.translationAligned === true
       && chunkHoldUp.stateVisible === false
       && chunkHoldUp.piniaVisible === false
+      && chunkHoldUp.holding === false
       && chunkHoldUp.activeCnHidden === true
       && chunkFocusToggledGlobal.stateMode === 'global'
       && chunkFocusToggledGlobal.piniaFocus === false

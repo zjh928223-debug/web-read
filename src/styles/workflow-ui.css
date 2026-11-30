@@ -44,7 +44,7 @@
 [data-reader-toolbar="main"] .reader-mode-switch, .reader-main-settings { flex: 0 0 auto; }
 .reader-main-settings { order: 2; }
 .reader-main-audio { order: 3; flex: 1 0 100%; min-width: 0; }
-[data-reader-toolbar="main"] { position: relative; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--radius-lg); }
+[data-reader-toolbar="main"] { position: relative; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr); }
 .reader-toolbar-scroll { min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; padding: 12px 4px 4px; margin: -12px -4px -4px; }
 .reader-toolbar-row { display: grid; grid-template-columns: max-content minmax(max-content, 1fr) max-content; align-items: center; gap: 16px; min-width: max-content; }
 .reader-toolbar-row :is(.reader-mode-switch, .reader-main-settings, .transcript-actions, .learning-entry-group) { flex-wrap: nowrap; }
@@ -60,12 +60,152 @@
 #btn-annotation-backfill-ai { width: 112px; min-width: 112px; max-width: 112px; flex: 0 0 112px; }
 #btn-settle-article-vocabulary { width: 148px; min-width: 148px; max-width: 148px; flex: 0 0 148px; }
 #toggle-chunk-btn { width: 136px; flex: 0 0 136px; }
+#toggle-chunk-btn[data-article-open]::before { content: ""; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background-color: #2fac62; }
 :is(#btn-annotation-backfill-ai, #btn-settle-article-vocabulary, #toggle-chunk-btn) { height: 28px; min-height: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reader-task-toolbars > [data-reader-toolbar] { min-width: 0; margin: 0; }
-.reader-settings[open] { padding: 20px; border: 1px solid color-mix(in srgb, var(--rw-ui-foreground) 22%, var(--rw-ui-border)); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--rw-ui-card) 90%, var(--rw-ui-foreground) 10%); box-shadow: 0 6px 18px rgb(0 0 0 / 0.06); }
-.reader-settings-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; color: var(--rw-ui-foreground); }
-.reader-settings-heading strong { font-size: 16px; font-weight: 600; }
-.reader-settings-heading span { font-size: 12px; color: var(--rw-ui-muted-foreground); }
+.reader-settings[open] {
+  --settings-selected: color-mix(in srgb, var(--rw-ui-foreground) 12%, var(--rw-ui-floating));
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--reader-settings-top, 42px) + 8px);
+  right: 12px;
+  width: min(460px, calc(100% - 24px));
+  padding: 8px 18px 16px;
+  border: 1px solid var(--rw-ui-border);
+  border-radius: 16px;
+  background: var(--rw-ui-card);
+  color: var(--rw-ui-foreground);
+  box-shadow: 0 8px 26px rgb(15 23 42 / 0.14);
+}
+.reader-settings[open]::before {
+  position: absolute;
+  top: -6px;
+  right: clamp(22px, calc(var(--reader-settings-arrow-right, 56px) - 6px), calc(100% - 28px));
+  width: 11px;
+  height: 11px;
+  border-top: 1px solid var(--rw-ui-border);
+  border-left: 1px solid var(--rw-ui-border);
+  background: inherit;
+  content: "";
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.reader-settings :is(.reader-settings-tabs button, .reader-settings-choices button, #toggle-follow) {
+  font-family: inherit;
+  cursor: pointer;
+}
+.reader-settings-tabs { display: flex; gap: 7px; border-bottom: 1px solid var(--rw-ui-border); }
+.reader-settings-tabs button {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  padding: 7px clamp(8px, 2.4vw, 13px) 6px;
+  font-size: 14px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--rw-ui-muted-foreground);
+  -webkit-tap-highlight-color: transparent;
+}
+.reader-settings-tabs #reader-settings-tab-legacy { margin-inline-start: auto; }
+.reader-settings-tabs button[aria-selected="true"] { border-bottom-color: currentColor; }
+.reader-settings-tabs button:is(:hover, [aria-selected="true"]) { color: var(--rw-ui-foreground); }
+.reader-settings-body { max-height: max(120px, calc(100dvh - 130px)); overflow: auto; overscroll-behavior: contain; }
+.reader-settings-pane:not([hidden]) { display: grid; gap: 9px; padding: 12px 4px 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .reader-settings-tabs button { transition: color 120ms ease-out, border-color 150ms ease-out; }
+}
+.reader-settings [hidden] { display: none !important; }
+.reader-settings-line { display: grid; grid-template-columns: clamp(80px, 10vw, 116px) minmax(0, 1fr); align-items: center; gap: 5px; min-height: 32px; }
+.reader-settings-highlight { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--rw-ui-border); }
+.reader-settings-choices { display: flex; align-items: center; gap: 8px; }
+.reader-settings-choices button:not([hidden]) {
+  min-width: 0;
+  min-height: 32px;
+  padding: 2px clamp(7px, 1.2vw, 14px);
+  border: 0;
+  border-radius: 999px;
+  background: var(--rw-ui-floating);
+  color: var(--rw-ui-foreground);
+  font-size: 14px;
+  letter-spacing: 0;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.14);
+  white-space: nowrap;
+}
+.reader-settings-choices button:not(:disabled):hover { background: var(--rw-ui-floating-hover); }
+.reader-settings-choices button[aria-pressed="true"]:not([hidden]) {
+  background: var(--settings-selected);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.08);
+}
+.reader-settings-choices button:disabled { opacity: 0.55; cursor: default; }
+.reader-highlight-choices { max-width: 224px; }
+.reader-highlight-choices button:not([hidden]) { flex: 1; }
+.reader-settings #toggle-follow {
+  position: relative;
+  box-sizing: border-box;
+  display: block;
+  width: 48px;
+  height: 28px;
+  min-width: 48px;
+  padding: 0;
+  border: 1px solid var(--rw-ui-border);
+  border-radius: 999px;
+  background: var(--rw-ui-muted);
+  font-size: 0;
+  box-shadow: none;
+}
+.reader-settings #toggle-follow.on { background: var(--rw-ui-foreground); }
+.reader-settings #toggle-follow::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--rw-ui-card);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.22);
+  content: "";
+}
+.reader-settings #toggle-follow.on::before { transform: translateX(20px); }
+@media (prefers-reduced-motion: no-preference) {
+  .reader-settings #toggle-follow::before { transition: transform 140ms ease-out; }
+  .reader-settings-choices button { transition: background-color 120ms ease-out, box-shadow 120ms ease-out; }
+}
+.reader-settings :is(button, input, select):focus-visible { outline: 2px solid var(--rw-ui-foreground); outline-offset: 1px; }
+.reader-settings-row { gap: 8px; }
+.reader-settings-hotkeys { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.reader-settings-hotkeys > label { grid-template-columns: minmax(0, 1fr) 64px; gap: 4px; white-space: normal; }
+.reader-settings-hotkeys input.hotkey-input {
+  box-sizing: border-box;
+  width: 64px;
+  min-width: 0;
+  height: 30px;
+  min-height: 30px;
+  padding-inline: 2px;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+}
+.reader-settings-file-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr));
+  gap: 10px 8px;
+}
+.reader-settings-file-actions > :is(label, button) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 32px;
+  min-height: 32px;
+  padding-inline: 4px;
+  font-size: 13px;
+  letter-spacing: 0;
+  overflow: hidden;
+}
+@media (max-width: 340px) {
+  .reader-settings-hotkeys { grid-template-columns: minmax(0, 1fr); }
+}
 .reader-word-effect-check { display: inline-block; width: 12px; flex: 0 0 12px; }
 :is(#reader-word-effect-magnify, #reader-word-effect-underline)[aria-pressed="true"] { background: var(--rw-ui-foreground); color: var(--rw-ui-background); }
 #theme-custom-panel { width: 250px; max-width: calc(100vw - 64px); box-sizing: border-box; color: var(--rw-ui-foreground); }
@@ -714,10 +854,7 @@
   }
 }
 
-/* Keep the native hotkey nodes and keyboard bindings. The shared Button
-   recipe now owns their appearance and utility classes own their width. */
-[data-ui-owner="reader"].hotkey-input,
-[data-ui-owner="reader"].hotkey-input-wide {
+[data-ui-owner="reader"].hotkey-input {
   cursor: pointer;
   text-align: center;
   user-select: none;

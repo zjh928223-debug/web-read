@@ -38,7 +38,6 @@ async function main() {
   const removed = [];
   const deleted = [];
   const diagnostics = [];
-  const toggleChunkBtn = { innerText: '' };
   const state = {
     currentAudioKey: 'audio-1',
     chunkItems: [{ id: 1 }],
@@ -58,11 +57,6 @@ async function main() {
     localStorageApi: {
       removeItem(key) {
         removed.push(key);
-      }
-    },
-    documentObject: {
-      getElementById(id) {
-        return id === 'toggle-chunk-btn' ? toggleChunkBtn : null;
       }
     },
     async deleteFromDB(key) {
@@ -86,7 +80,6 @@ async function main() {
   assert.equal(state.lastAiPrevTapAt, 0);
   assert.equal(state.isChunkMode, false);
   assert.deepEqual(deleted, ['chunkData', 'marks']);
-  assert.equal(toggleChunkBtn.innerText, 'AI切分');
   assert.ok(removed.includes('st.manualChunkStates'));
   assert.ok(removed.includes('st.isChunkMode'));
 

@@ -39,7 +39,6 @@ export function startSessionLifecycleRuntime(deps = {}) {
         state,
         namespace,
         localStorageApi: runtimeDeps.localStorageApi,
-        documentObject,
         deleteFromDB: globals.deleteFromDB,
         emitAnnotationDiagnostics: annotationRuntime.emitAnnotationDiagnostics,
         getAnnotationGenerationScope: annotationRuntime.getAnnotationGenerationScope

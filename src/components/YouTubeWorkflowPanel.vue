@@ -2243,7 +2243,6 @@ function resetChunkChineseDisplay() {
     chunkStore.isHoldingChunkCn = false
     chunkStore.holdPrevChunkCnVisible = null
   }
-  document.querySelectorAll('.chunk-cn').forEach((el) => el.classList.add('hidden-cn'))
   try {
     window.localStorage.setItem('st.chunkCnVisible', 'false')
   } catch (error) {

@@ -11,8 +11,8 @@ export function startSessionRuntime(deps = {}) {
     if (disposed) return;
 
     const savedCnMode = localStorageApi.getItem('st.chunkCnMode');
-    if (savedCnMode === 'focus') {
-      state.chunkCnMode = 'focus';
+    if (savedCnMode === 'focus' || savedCnMode === 'global') {
+      state.chunkCnMode = savedCnMode;
     }
 
     const savedShadowState = localStorageApi.getItem('st.isChunkShadowOn');

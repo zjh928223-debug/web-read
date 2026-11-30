@@ -75,6 +75,7 @@ import { requirePiniaRuntimeStores } from '../pinia-stores/runtime-registry.js';
         st.currentWordIndex = wordIndex;
       }
       st.activeChunkEl = swapActiveClass(null, st.activeChunkEl, 'chunk-active');
+      if (st.lastActiveChunkIndex !== -1) st.lastActiveChunkIndex = -1;
 
       if (st.highlightMode === 2) {
         var segIdx = getCurrentSegmentIndexHelper(st.segments, st.words, st.wordStarts, currentTime);

@@ -73,14 +73,12 @@ const readerToolbarButtonIds = [
   'btn-prev-sentence',
   'btn-next-sentence',
   'toggle-follow',
-  'highlight-mode-btn',
   'import-marks-btn',
   'export-json',
   'export-md-all',
   'toggle-chunk-btn',
   'btn-annotation-backfill-ai',
   'btn-settle-article-vocabulary',
-  'btn-chunk-focus',
   'btn-prev-annotation-word',
   'btn-next-annotation-word',
   'lbl-audio',
@@ -104,11 +102,6 @@ document.querySelectorAll('.speed-btn[data-speed]').forEach((button) => {
   })
 })
 
-applyNativeControlStyles(document.getElementById('btn-chunk-cn-hold'), {
-  owner: 'reader',
-  variant: 'floating',
-  size: 'reader',
-})
 applyNativeControlStyles(document.getElementById('btn-chunk-style'), {
   owner: 'reader',
   variant: 'floating',
@@ -130,7 +123,6 @@ readerHotkeyInputIds.forEach((id) => {
   applyNativeInputStyles(document.getElementById(id), {
     variant: 'floating',
     size: 'reader',
-    className: 'rw:field-sizing-content rw:w-auto rw:justify-self-start',
   })
 })
 

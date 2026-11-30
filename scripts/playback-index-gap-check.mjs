@@ -5,8 +5,12 @@ const loadSource = async (path, transform = source => source) => {
   const source = transform(fs.readFileSync(new URL(path, import.meta.url), 'utf8'))
   return import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)
 }
-const { getCurrentSegmentIndex } = await loadSource('../src/utils/playback-index.js', source => source.replace('window.PlaybackIndexHelpers =', 'globalThis.__playbackGapHelpers ='))
+const { findChunkIndexByTime, getCurrentSegmentIndex } = await loadSource('../src/utils/playback-index.js', source => source.replace('window.PlaybackIndexHelpers =', 'globalThis.__playbackGapHelpers ='))
 const { createReaderWordAudio } = await loadSource('../src/composables/reader-word-audio.js')
+
+const chunks = [{ start: 0 }, { start: 2.545342403628118 }]
+assert.equal(findChunkIndexByTime(chunks, 2.545342), 1, 'a seek rounded down to a microsecond must stay on its target chunk')
+assert.equal(findChunkIndexByTime(chunks, 2.545341), 0, 'an earlier time must stay on the previous chunk')
 
 // The two reported sentence-final annotations stop in these alignment gaps.
 const segments = [

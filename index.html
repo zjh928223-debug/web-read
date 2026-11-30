@@ -11,7 +11,7 @@
   
   <div id="main-app-area">
     <div class="container rw:gap-4">
-      <div class="controls rw:box-border rw:flex rw:min-h-16 rw:flex-wrap rw:items-center rw:gap-4 rw:rounded-[var(--radius-lg)] rw:border rw:border-[var(--rw-ui-border)] rw:bg-[var(--rw-ui-card)] rw:px-4 rw:py-3 rw:shadow-sm rw:justify-between" data-reader-toolbar="main">
+      <div class="controls rw:box-border rw:min-h-16 rw:gap-4 rw:px-4 rw:py-3" data-reader-toolbar="main">
         <div class="reader-toolbar-scroll" tabindex="0" role="region" aria-label="阅读工具栏（可横向滚动）">
         <div class="reader-toolbar-row">
         <div class="reader-mode-switch rw:flex rw:flex-wrap rw:items-center rw:gap-4">
@@ -46,7 +46,7 @@
               <button type="button" id="theme-custom-reset" data-ui-owner="reader">重置配色</button>
             </div>
           </div>
-          <button id="toggle-chunk-btn" data-ui-owner="reader" title="在普通文本与已有的 AI 切分之间切换">AI切分</button>
+          <button id="toggle-chunk-btn" type="button" data-ui-owner="reader" title="在普通文本与已有的 AI 切分之间切换">普通文本</button>
         </div>
         <div class="reader-task-toolbars">
           <div data-reader-toolbar="annotations">
@@ -71,76 +71,82 @@
         <div class="reader-main-audio" data-reader-toolbar="audio">
           <audio id="audio-player" class="rw:m-0 rw:block rw:h-9 rw:w-full rw:rounded-full rw:scheme-light rw:dark:scheme-dark" controls></audio>
         </div>
-      </div>
       <details id="reader-settings" class="reader-settings rw:hidden rw:open:block">
         <summary hidden>阅读设置</summary>
-        <div class="reader-settings-heading"><strong>阅读设置</strong><span>点击外部收起</span></div>
-        <div class="reader-settings-grid rw:mt-4 rw:grid rw:grid-cols-1 rw:gap-4 rw:lg:grid-cols-2">
-          <div id="reader-background-settings-root" class="rw:contents"></div>
-          <section class="reader-settings-group rw:flex rw:flex-col rw:gap-4 rw:p-5" aria-labelledby="reader-playback-settings-title">
-            <h3 class="rw:m-0" id="reader-playback-settings-title">播放与跟随</h3>
-            <div class="reader-settings-row speed-controls rw:flex rw:flex-wrap rw:items-center rw:gap-4" aria-label="播放速度">
-              <span>播放速度</span>
-              <button class="speed-btn" data-speed="0.85" data-ui-owner="reader">0.85x</button>
-              <button class="speed-btn speed-button-active" data-speed="1.0" data-ui-owner="reader">1.0x</button>
-              <button class="speed-btn" data-speed="1.25" data-ui-owner="reader">1.25x</button>
+        <div id="reader-settings-tabs-root"></div>
+        <div class="reader-settings-body">
+          <section id="reader-settings-reading" class="reader-settings-pane" role="tabpanel" aria-labelledby="reader-settings-tab-reading">
+            <div class="reader-settings-line">
+              <span id="reader-speed-title">播放速度</span>
+              <div class="reader-settings-choices" role="group" aria-labelledby="reader-speed-title">
+                <button type="button" class="speed-btn" data-speed="0.85" data-ui-owner="reader" aria-pressed="false">0.85×</button>
+                <button type="button" class="speed-btn speed-button-active" data-speed="1.0" data-ui-owner="reader" aria-pressed="true">1.0×</button>
+                <button type="button" class="speed-btn" data-speed="1.25" data-ui-owner="reader" aria-pressed="false">1.25×</button>
+              </div>
             </div>
-            <div class="reader-settings-row rw:flex rw:flex-wrap rw:items-center rw:gap-4">
-              <button id="toggle-follow" class="on" data-ui-owner="reader" title="播放时自动滚动到当前阅读位置">跟随:开</button>
-              <div id="reader-video-control-root"></div>
+            <div class="reader-settings-line">
+              <span id="reader-follow-title">跟随</span>
+              <button type="button" id="toggle-follow" class="reader-settings-switch on" data-ui-owner="reader" role="switch" aria-labelledby="reader-follow-title" aria-checked="true" title="播放时自动滚动到当前阅读位置">跟随:开</button>
             </div>
-            <p class="rw:m-0">视频窗口可按需要打开或隐藏，隐藏后继续用音频播放。</p>
+            <div id="reader-chinese-settings-root" class="rw:contents"></div>
+            <button type="button" id="btn-chunk-cn-hold" hidden>按住</button>
+            <button type="button" id="btn-chunk-focus" hidden>聚焦</button>
+            <div class="reader-settings-line reader-settings-highlight">
+              <span id="reader-highlight-mode-title">高亮</span>
+              <div class="reader-settings-choices reader-highlight-choices" role="group" aria-labelledby="reader-highlight-mode-title">
+                <button type="button" data-ui-owner="reader" data-highlight-mode="0" aria-pressed="false" aria-label="关闭高亮">关</button>
+                <button type="button" data-ui-owner="reader" data-highlight-mode="1" aria-pressed="false" aria-label="单词高亮">词</button>
+                <button type="button" data-ui-owner="reader" data-highlight-mode="2" aria-pressed="true" aria-label="句子高亮">句</button>
+                <button type="button" id="highlight-mode-btn" hidden>高亮:句</button>
+              </div>
+            </div>
           </section>
-          <section class="reader-settings-group rw:flex rw:flex-col rw:gap-4 rw:p-5" aria-labelledby="reader-chinese-settings-title">
-            <h3 class="rw:m-0" id="reader-chinese-settings-title">中文显示（AI切分）</h3>
-            <div class="reader-settings-row rw:flex rw:flex-wrap rw:items-center rw:gap-4">
-              <span>显示方式</span>
-              <button id="btn-chunk-cn-hold" class="active" data-ui-owner="reader" title="按住快捷键显示，或按一下切换显示；记住上次选择">按住</button>
-              <button id="btn-chunk-focus" class="active" data-ui-owner="reader" title="切换全部译文或当前 AI 块译文">聚焦</button>
-            </div>
-            <p class="rw:m-0">“按住”在按键期间显示；“持续”按一下切换。“聚焦”显示当前块译文，“全局”显示全部译文。</p>
+          <section id="reader-settings-appearance" class="reader-settings-pane" role="tabpanel" aria-labelledby="reader-settings-tab-appearance" hidden>
+            <div id="reader-background-settings-root" class="rw:contents"></div>
+            <section class="reader-settings-group" aria-labelledby="reader-highlight-settings-title">
+              <h3 class="rw:m-0" id="reader-highlight-settings-title">高亮样式</h3>
+              <div class="reader-settings-row rw:flex rw:flex-wrap rw:items-center">
+                <label for="sentence-color-input">句子底色</label><input type="color" id="sentence-color-input" class="color-input" value="#e5e7eb">
+                <label for="highlight-color-input">单词底色</label><input type="color" id="highlight-color-input" class="color-input" value="#ffeb3b">
+                <button id="btn-chunk-style" data-ui-owner="reader" title="调整 AI 块字体、间距、译文颜色与背景">AI块样式</button>
+              </div>
+              <div id="reader-word-effect-control-root" class="rw:contents"></div>
+            </section>
           </section>
-          <section class="reader-settings-group rw:flex rw:flex-col rw:gap-4 rw:p-5" aria-labelledby="reader-highlight-settings-title">
-            <h3 class="rw:m-0" id="reader-highlight-settings-title">高亮与背景</h3>
-            <div class="reader-settings-row rw:flex rw:flex-wrap rw:items-center rw:gap-4">
-              <button id="highlight-mode-btn" data-ui-owner="reader">高亮:句</button>
-              <label for="sentence-color-input">句子底色</label><input type="color" id="sentence-color-input" class="color-input" value="#e5e7eb">
-              <label for="highlight-color-input">单词底色</label><input type="color" id="highlight-color-input" class="color-input" value="#ffeb3b">
-              <button id="btn-chunk-style" data-ui-owner="reader" title="调整 AI 块字体、间距、译文颜色与背景">AI块样式</button>
-            </div>
-            <div id="reader-word-effect-control-root"></div>
-            <p class="rw:m-0">普通文本支持播放词、句高亮；AI切分支持词高亮与独立的当前块背景。句高亮设置用于普通文本。</p>
+          <section id="reader-settings-tools" class="reader-settings-pane" role="tabpanel" aria-labelledby="reader-settings-tab-tools" hidden>
+            <section class="reader-settings-group" aria-labelledby="reader-hotkey-settings-title">
+              <h3 class="rw:m-0" id="reader-hotkey-settings-title">快捷键</h3>
+              <div class="reader-settings-hotkeys rw:grid">
+                <label for="hotkey-backward-input" class="rw:grid rw:items-center rw:min-w-0 rw:text-sm">上一句<input id="hotkey-backward-input" class="hotkey-input" data-ui-owner="reader" type="text" value="ArrowLeft" title="设置后退快捷键" /></label>
+                <label for="hotkey-forward-input" class="rw:grid rw:items-center rw:min-w-0 rw:text-sm">下一句<input id="hotkey-forward-input" class="hotkey-input" data-ui-owner="reader" type="text" value="ArrowRight" title="设置前进快捷键" /></label>
+                <label for="hotkey-input" class="rw:grid rw:items-center rw:min-w-0 rw:text-sm">标记词<input id="hotkey-input" class="hotkey-input" data-ui-owner="reader" type="text" maxlength="1" value="m" /></label>
+                <label for="hotkey-annotation-bubble-input" class="rw:grid rw:items-center rw:min-w-0 rw:text-sm">释义气泡<input id="hotkey-annotation-bubble-input" class="hotkey-input" data-ui-owner="reader" type="text" maxlength="1" value="b" /></label>
+                <label for="hotkey-prev-annotation-word-input" class="rw:grid rw:items-center rw:min-w-0 rw:text-sm">上个标注词<input id="hotkey-prev-annotation-word-input" class="hotkey-input" data-ui-owner="reader" type="text" value="[" title="设置上个标注词快捷键" /></label>
+                <label for="hotkey-next-annotation-word-input" class="rw:grid rw:items-center rw:min-w-0 rw:text-sm">下个标注词<input id="hotkey-next-annotation-word-input" class="hotkey-input" data-ui-owner="reader" type="text" value="]" title="设置下个标注词快捷键" /></label>
+                <label for="hotkey-chunk-cn-input" class="rw:grid rw:items-center rw:min-w-0 rw:text-sm">显示中文<input id="hotkey-chunk-cn-input" class="hotkey-input" data-ui-owner="reader" type="text" maxlength="1" value="c" title="AI切分模式下开关中文" /></label>
+                <label for="hotkey-chunk-shadow-input" class="rw:grid rw:items-center rw:min-w-0 rw:text-sm">AI块背景<input id="hotkey-chunk-shadow-input" class="hotkey-input" data-ui-owner="reader" type="text" maxlength="1" value="s" title="开关当前 AI 块背景" /></label>
+              </div>
+            </section>
+            <div id="reader-video-control-root"></div>
           </section>
-          <section class="reader-settings-group rw:flex rw:flex-col rw:gap-4 rw:p-5 rw:lg:col-span-2" aria-labelledby="reader-hotkey-settings-title">
-            <h3 class="rw:m-0" id="reader-hotkey-settings-title">快捷键</h3>
-            <div class="reader-settings-hotkeys rw:grid rw:grid-cols-1 rw:gap-x-8 rw:gap-y-4 rw:sm:grid-cols-2 rw:xl:grid-cols-4">
-              <label for="hotkey-backward-input" class="rw:grid rw:grid-cols-[5rem_7rem] rw:items-center rw:gap-4 rw:min-w-0 rw:text-sm">上一句<input id="hotkey-backward-input" class="hotkey-input-wide" data-ui-owner="reader" type="text" value="ArrowLeft" title="设置后退快捷键" /></label>
-              <label for="hotkey-forward-input" class="rw:grid rw:grid-cols-[5rem_7rem] rw:items-center rw:gap-4 rw:min-w-0 rw:text-sm">下一句<input id="hotkey-forward-input" class="hotkey-input-wide" data-ui-owner="reader" type="text" value="ArrowRight" title="设置前进快捷键" /></label>
-              <label for="hotkey-input" class="rw:grid rw:grid-cols-[5rem_7rem] rw:items-center rw:gap-4 rw:min-w-0 rw:text-sm">标记词<input id="hotkey-input" class="hotkey-input" data-ui-owner="reader" type="text" maxlength="1" value="m" /></label>
-              <label for="hotkey-annotation-bubble-input" class="rw:grid rw:grid-cols-[5rem_7rem] rw:items-center rw:gap-4 rw:min-w-0 rw:text-sm">释义气泡<input id="hotkey-annotation-bubble-input" class="hotkey-input" data-ui-owner="reader" type="text" maxlength="1" value="b" /></label>
-              <label for="hotkey-prev-annotation-word-input" class="rw:grid rw:grid-cols-[5rem_7rem] rw:items-center rw:gap-4 rw:min-w-0 rw:text-sm">上个标注词<input id="hotkey-prev-annotation-word-input" class="hotkey-input" data-ui-owner="reader" type="text" value="[" title="设置上个标注词快捷键" /></label>
-              <label for="hotkey-next-annotation-word-input" class="rw:grid rw:grid-cols-[5rem_7rem] rw:items-center rw:gap-4 rw:min-w-0 rw:text-sm">下个标注词<input id="hotkey-next-annotation-word-input" class="hotkey-input" data-ui-owner="reader" type="text" value="]" title="设置下个标注词快捷键" /></label>
-              <label for="hotkey-chunk-cn-input" class="rw:grid rw:grid-cols-[5rem_7rem] rw:items-center rw:gap-4 rw:min-w-0 rw:text-sm">显示中文<input id="hotkey-chunk-cn-input" class="hotkey-input" data-ui-owner="reader" type="text" maxlength="1" value="c" title="AI切分模式下开关中文" /></label>
-              <label for="hotkey-chunk-shadow-input" class="rw:grid rw:grid-cols-[5rem_7rem] rw:items-center rw:gap-4 rw:min-w-0 rw:text-sm">AI块背景<input id="hotkey-chunk-shadow-input" class="hotkey-input" data-ui-owner="reader" type="text" maxlength="1" value="s" title="开关当前 AI 块背景" /></label>
-            </div>
-            <p class="rw:m-0">空格播放/暂停。点击按键框后录入新快捷键；标注词导航保留当前播放进度。</p>
-          </section>
-          <section class="reader-settings-group reader-settings-files rw:flex rw:flex-col rw:gap-4 rw:p-5 rw:lg:col-span-2" aria-labelledby="reader-file-settings-title">
-            <h3 class="rw:m-0" id="reader-file-settings-title">本地文件与导出</h3>
-            <div class="reader-settings-row rw:flex rw:flex-wrap rw:items-center rw:gap-4">
-              <label for="audio-file" class="reader-file-action rw:cursor-pointer" data-ui-owner="reader" id="lbl-audio">选择音频</label>
-              <input type="file" id="audio-file" accept="audio/*">
-              <label for="transcript-file" class="reader-file-action rw:cursor-pointer" data-ui-owner="reader" id="lbl-transcript">选择字幕</label>
-              <input type="file" id="transcript-file" accept=".json">
-              <input type="file" id="import-marks-file" accept=".json" style="display: none;" />
-              <button id="import-marks-btn" data-ui-owner="reader">导入标记</button>
-              <button id="export-json" data-ui-owner="reader">导出标记JSON</button>
-              <button id="export-md-all" data-ui-owner="reader">导出全文TXT</button>
-            </div>
-            <p class="rw:m-0">可导入本地音频和 WhisperX 字幕。标记与全文导出各自保留原格式。</p>
+          <section id="reader-settings-legacy" class="reader-settings-pane" role="tabpanel" aria-labelledby="reader-settings-tab-legacy" hidden>
+            <section class="reader-settings-group reader-settings-files" aria-labelledby="reader-file-settings-title">
+              <h3 class="rw:m-0" id="reader-file-settings-title">本地文件与导出</h3>
+              <div class="reader-settings-file-actions">
+                <label for="audio-file" class="reader-file-action rw:cursor-pointer" data-ui-owner="reader" id="lbl-audio">选择音频</label>
+                <input type="file" id="audio-file" accept="audio/*">
+                <label for="transcript-file" class="reader-file-action rw:cursor-pointer" data-ui-owner="reader" id="lbl-transcript">选择字幕</label>
+                <input type="file" id="transcript-file" accept=".json">
+                <input type="file" id="import-marks-file" accept=".json" style="display: none;" />
+                <button id="import-marks-btn" data-ui-owner="reader">导入标记</button>
+                <button id="export-json" data-ui-owner="reader">导出标记JSON</button>
+                <button id="export-md-all" data-ui-owner="reader">导出全文TXT</button>
+              </div>
+            </section>
           </section>
         </div>
       </details>
+      </div>
 
 
       <div class="reading-shell rw:box-border rw:min-w-0 rw:rounded-[var(--radius-lg)] rw:border rw:border-[var(--rw-ui-border)] rw:bg-[var(--rw-ui-card)] rw:p-5">
@@ -181,7 +187,7 @@
           </div>
           <div class="control-row">
               <span style="font-size:12px; margin-right:4px; width:50px;">中文字色</span>
-              <input type="color" id="chunk-cn-color-input" class="color-input" data-ui-owner="style-controls" value="#4b5563">
+              <input type="color" id="chunk-cn-color-input" class="color-input" data-ui-owner="style-controls" value="#626c79">
           </div>
           <div class="control-row">
               <span style="font-size:12px; margin-right:4px; width:50px;">高亮背景</span>

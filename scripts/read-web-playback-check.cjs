@@ -119,8 +119,7 @@ async function main() {
 
   await page.waitForSelector('#word-1', { timeout: 10000 });
   await page.locator('#reader-settings-toggle').click();
-  await page.click('#highlight-mode-btn');
-  await page.click('#highlight-mode-btn');
+  await page.click('[data-highlight-mode="1"]');
   await page.waitForFunction(
     () => window.__playbackRuntimeState.highlightMode === 1 && window.__playbackStores.transcript.highlightMode === 1,
     null,

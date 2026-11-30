@@ -75,7 +75,6 @@ export function createReaderFeatureAdapters(deps) {
       audioPlayer: dom.audioPlayer,
       transcriptContainer: dom.transcriptContainer,
       getChunkControlsApi,
-      toggleChunkBtn: dom.toggleChunkBtn,
       cleanTextHelper: helpers.cleanTextHelper,
       tokenizeTextHelper: helpers.tokenizeTextHelper,
       findExactMatchRangeHelper: helpers.findExactMatchRangeHelper,

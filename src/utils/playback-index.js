@@ -5,7 +5,8 @@ export function findChunkIndexByTime(chunkItems, time) {
     let ans = -1;
     while (lo <= hi) {
         const mid = (lo + hi) >> 1;
-        if (time >= chunkItems[mid].start) {
+        // Media seeks can round a chunk's start down to the nearest microsecond.
+        if (time >= chunkItems[mid].start - 1e-6) {
             ans = mid;
             lo = mid + 1;
         } else {

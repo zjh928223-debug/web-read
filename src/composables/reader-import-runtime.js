@@ -51,7 +51,6 @@ export function initReaderImportRuntime(deps = {}) {
     getIsChunkMode: function () { return deps.chunkState.isChunkMode },
     renderChunkMode: deps.renderChunkMode,
     bridgeToPinia: deps.bridgeToPinia,
-    toggleChunkBtn: deps.toggleChunkBtn,
     enterChunkMode: function () {
       var chunkControlsApi = deps.getChunkControlsApi()
       if (chunkControlsApi) chunkControlsApi.toggleChunkMode(true)

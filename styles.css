@@ -26,6 +26,7 @@
 
       /* 楂樹寒榛樿鑹?*/
       --word-highlight-bg: #ffeb3b;
+      --reader-default-mark-color: #174ea6;
       --sentence-highlight-bg: #e5e7eb;
 
       --grok-summary-arrow: #666;
@@ -59,7 +60,7 @@
       --chunk-en-size: 20px;
       --chunk-cn-size: 16px;
       --chunk-gap: 20px;          /* 榛樿闂磋窛 */
-      --chunk-cn-color: #4b5563;  /* 涓枃棰滆壊 */
+      --chunk-cn-color: #626c79;
       --chunk-active-bg: #e5e7eb; /* 楂樹寒鑳屾櫙鑹?*/
 
       /* === Active glass tokens === */
@@ -445,6 +446,7 @@
       --btn-active-border: #666666;
 
       --word-highlight-bg: #b7950b; 
+      --reader-default-mark-color: #9abfff;
       --sentence-highlight-bg: #2d3748;
 
       /* 娣辫壊妯″紡涓嬬殑鍒囧垎妯″紡榛樿鍊?*/
@@ -1357,22 +1359,6 @@ body {
         height: 28px;
         padding: 0;
       }
-      [data-ui-owner="reader"].hotkey-input,
-      [data-ui-owner="reader"].hotkey-input-wide {
-        --reader-hotkey-single-width: 54px;
-        --reader-hotkey-wide-width: 116px;
-        display: inline-block;
-        box-sizing: border-box;
-        min-height: 36px;
-        height: 36px;
-      }
-      [data-ui-owner="reader"].hotkey-input {
-        width: var(--reader-hotkey-single-width);
-      }
-      [data-ui-owner="reader"].hotkey-input-wide {
-        width: var(--reader-hotkey-wide-width);
-        flex: 0 0 var(--reader-hotkey-wide-width);
-      }
       [data-ui-owner="reader"]#import-marks-btn { min-width: 68px; }
       [data-ui-owner="reader"]#export-json { min-width: 76px; }
       [data-ui-owner="reader"]#export-md-all { min-width: 65px; }
@@ -1713,9 +1699,6 @@ body {
       border-radius: 0 !important;
       box-shadow: none !important;
     }
-    body.highlight-sentence-mode .marked {
-      text-shadow: none !important;
-    }
     body.highlight-sentence-mode .sentence-active,
     body.highlight-sentence-mode .sentence-active * {
       box-shadow: none !important;
@@ -1743,12 +1726,6 @@ body {
     }
 
     /* 闃叉姈鍔ㄤ紭鍖?*/
-    .marked { 
-        font-weight: 700 !important; 
-        text-shadow: none;
-        text-decoration: none !important; 
-        color: inherit; 
-    }
 
 
 
@@ -1772,9 +1749,45 @@ body {
         padding-bottom: 50px;
     }
 
+    #chunk-vue-container {
+        --chunk-reading-max-width: 1120px;
+        font-family: 'Segoe UI', sans-serif;
+        font-size: var(--chunk-en-size);
+        max-inline-size: var(--chunk-reading-max-width);
+        margin-inline: auto;
+        inset-inline-start: clamp(0px, calc((100% - var(--chunk-reading-max-width)) / 2), 32px);
+    }
+
+    .chunk-paragraph {
+        margin: 0;
+        padding-inline: clamp(14px, 3.5vw, 56px);
+        line-height: 1.3;
+        text-wrap: pretty;
+        overflow-wrap: anywhere;
+        content-visibility: auto;
+        contain-intrinsic-block-size: auto 6em;
+    }
+
+    .chunk-sentence {
+        --chunk-translation-height: calc(1.2 * var(--chunk-cn-size));
+        display: block;
+        position: relative;
+        padding-block-end: calc(var(--chunk-gap) * 0.1);
+    }
+
+    .chunk-english-flow {
+        display: block;
+        line-height: calc(1.3em + var(--chunk-translation-height) + 2px);
+    }
+
+    .chunk-pair {
+        line-height: 1.3;
+    }
+
     .chunk-block {
-        padding: 10px 14px;
-        border-radius: 14px;
+        border-radius: 4px;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
         background: transparent;
         border: none;
         box-shadow: none;
@@ -1783,28 +1796,23 @@ body {
         transition: none !important;
         cursor: pointer;
         position: relative;
-        margin-bottom: var(--chunk-gap);
+        top: calc(var(--chunk-translation-height) * -0.5);
         z-index: 1;
         user-select: text;
         -webkit-user-select: text;
-        content-visibility: auto;
-        contain-intrinsic-block-size: 58px;
     }
 
-    .chunk-block.chunk-active {
+    .chunk-block.chunk-active,
+    .chunk-pair:has(.chunk-active) .chunk-cn {
         background-color: color-mix(in srgb, var(--chunk-active-bg) 64%, transparent);
     }
 
-    body.hide-chunk-shadow .chunk-block.chunk-active {
+    body.hide-chunk-shadow .chunk-block.chunk-active,
+    body.hide-chunk-shadow .chunk-pair:has(.chunk-active) .chunk-cn {
         background-color: transparent !important;
     }
 
     .chunk-en {
-        display: block;
-        font-size: var(--chunk-en-size);
-        line-height: 1.5;
-        margin-bottom: 0;
-        font-family: 'Segoe UI', sans-serif;
         user-select: text;
         -webkit-user-select: text;
     }
@@ -1814,12 +1822,18 @@ body {
         -webkit-user-select: text;
     }
 
-    .chunk-cn {
+    .chunk-translation {
         display: block;
+        position: absolute;
+        visibility: hidden;
+        text-align: start;
+        pointer-events: none;
         font-size: var(--chunk-cn-size);
         color: var(--chunk-cn-color);
-        line-height: 1.4;
-        margin-top: 4px;
+        line-height: 1.2;
+    }
+
+    .chunk-cn {
         pointer-events: auto;
         cursor: pointer;
         opacity: 1;
@@ -1827,22 +1841,15 @@ body {
         transition: none !important;
     }
 
-    .chunk-cn:hover {
-        background-color: rgba(0, 0, 0, 0.03);
+    .chunk-pair:hover:not(:has(.chunk-active)) :is(.chunk-block, .chunk-cn) {
+        background-color: color-mix(in srgb, var(--chunk-active-bg) 38%, transparent);
     }
 
-    [data-theme="dark"] .chunk-cn:hover {
-        background-color: rgba(255, 255, 255, 0.05);
-    }
-
-    .chunk-cn.hidden-cn {
-        opacity: 0 !important;
-        pointer-events: none !important;
-        user-select: none !important;
-    }
-
-    .cn-mode-focus .chunk-block:not(.chunk-active) .chunk-cn:not(.hidden-cn) {
-        opacity: 0;
+    .show-all-chunk-translations .chunk-translation[data-positioned],
+    .show-focused-chunk-translations .chunk-translation-open > .chunk-translation[data-positioned],
+    .show-held-chunk-translation .chunk-translation-held > .chunk-translation[data-positioned],
+    .show-active-chunk-translation .chunk-pair:has(.chunk-active) > .chunk-translation[data-positioned] {
+        visibility: visible;
     }
 
     /* Precision Reading Utility: workflow visual layer */
@@ -3740,9 +3747,9 @@ body {
     align-items: flex-start;
   }
 }
-/* Reserve real bold metrics before marking; visual effects never resize a word. */
+/* Let unmarked text use its natural width and paint marks without changing that width. */
 .reading-area span[data-word-index] {
-    display: inline-grid;
+    display: inline-block;
     position: relative;
     vertical-align: baseline;
     transform-origin: center bottom;
@@ -3751,16 +3758,11 @@ body {
 .reading-area span[data-word-index].word-highlight {
     padding: 0;
 }
-.reading-area span[data-word-index] > .reader-word-text,
-.reading-area span[data-word-index]::before {
-    grid-area: 1 / 1;
+.reading-area span[data-word-index].marked > .reader-word-text {
+    -webkit-text-stroke: 1.15px currentColor;
 }
-.reading-area span[data-word-index]::before {
-    content: attr(data-word-text);
-    font-weight: 700;
-    visibility: hidden;
-    pointer-events: none;
-    user-select: none;
+.reading-area span[data-word-index].marked:not(.word-highlight) > .reader-word-text {
+    color: var(--reader-mark-color, var(--reader-default-mark-color));
 }
 .reading-area span[data-word-index]::after {
     content: '';
@@ -3809,16 +3811,19 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 .reader-settings-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 0 10px;
     min-width: 0;
-    border: 1px solid var(--rw-ui-border);
-    border-radius: var(--radius-lg);
-    background: var(--rw-ui-card);
 }
+.reader-settings-group + .reader-settings-group { border-top: 1px solid var(--rw-ui-border); padding-top: 12px; }
+.controls .reader-settings label { margin-right: 0; color: inherit; font-weight: inherit; }
 .reader-settings-group h3 { font-size: 14px; font-weight: 600; line-height: 1.5; }
 .reader-settings :is(button, input, select, textarea) { font-family: inherit; }
 .reader-settings-group p {
     font-size: 12.5px;
-    line-height: 1.6;
+    line-height: 1.45;
     color: var(--text-sub);
     overflow-wrap: anywhere;
 }

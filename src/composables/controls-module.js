@@ -17,7 +17,9 @@
       audioPlayer.playbackRate = r;
       var btns = document.querySelectorAll('.speed-btn');
       for (var i = 0; i < btns.length; i++) {
-        btns[i].classList.toggle('speed-button-active', parseFloat(btns[i].dataset.speed) === r);
+        const selected = parseFloat(btns[i].dataset.speed) === r;
+        btns[i].classList.toggle('speed-button-active', selected);
+        btns[i].setAttribute('aria-pressed', String(selected));
       }
     }
     window.changeSpeed = changeSpeed;
@@ -28,6 +30,7 @@
         var st = state;
         st.autoFollow = !st.autoFollow;
         toggleFollowBtn.classList.toggle('on', st.autoFollow);
+        toggleFollowBtn.setAttribute('aria-checked', String(st.autoFollow));
         toggleFollowBtn.innerText = st.autoFollow ? '跟随:开' : '跟随:关';
       };
     }

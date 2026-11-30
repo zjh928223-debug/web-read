@@ -1,4 +1,7 @@
+import { nextTick } from 'vue';
 import { runtimeState } from './runtime-state-facade.js';
+import { getPiniaRuntimeStores } from '../pinia-stores/runtime-registry.js';
+import { getHoveredReaderChunkIndex } from './reader-word-hover.js';
 
 export function initChunkControls(deps = {}) {
   var state = deps.state;
@@ -7,7 +10,7 @@ export function initChunkControls(deps = {}) {
   var audioPlayer = (window.__mediaSource && typeof window.__mediaSource.createActiveMediaProxy === 'function')
     ? window.__mediaSource.createActiveMediaProxy(deps.audioPlayer)
     : deps.audioPlayer;
-  var holdPrevHadFocusClass = null;
+  let lastModeSwitch = null;
 
   function bridgeToPinia() {
     if (typeof deps.bridgeToPinia === 'function') deps.bridgeToPinia();
@@ -26,6 +29,28 @@ export function initChunkControls(deps = {}) {
     if (typeof deps.renderChunkMode === 'function') deps.renderChunkMode();
   }
 
+  function readerWord(isChunk, index) {
+    return document.getElementById((isChunk ? 'chunk-word-' : 'word-') + index);
+  }
+
+  function scrollAnchor(view, container) {
+    const viewport = container.getBoundingClientRect();
+    let anchor = readerWord(state.isChunkMode, runtimeState.currentWordIndex);
+    const active = anchor?.getBoundingClientRect();
+    if (!active || active.top < viewport.top || active.bottom > viewport.bottom) {
+      const words = view.querySelectorAll('[data-word-index]');
+      let start = 0;
+      let end = words.length;
+      while (start < end) {
+        const mid = (start + end) >> 1;
+        if (words[mid].getBoundingClientRect().bottom < viewport.top) start = mid + 1;
+        else end = mid;
+      }
+      anchor = words[start];
+    }
+    return anchor && { index: anchor.dataset.wordIndex, top: anchor.getBoundingClientRect().top };
+  }
+
   function toggleChunkMode(forceState = null) {
     if (!state.chunkItems || state.chunkItems.length === 0 || !state.hasAiChunkData) {
       return;
@@ -34,33 +59,28 @@ export function initChunkControls(deps = {}) {
     var newState = forceState !== null ? forceState : !state.isChunkMode;
     if (newState === state.isChunkMode) return;
 
-    var runtimeWordCount = Array.isArray(runtimeState.words) ? runtimeState.words.length : 0;
-    var preserveScrollAnchor = runtimeWordCount <= 2000;
-    var anchorRatio = 0;
-    var container = document.getElementById('main-app-area');
-    var anchorEl = null;
-    if (preserveScrollAnchor) {
-      if (state.isChunkMode) {
-        anchorEl = document.querySelector('.chunk-active') || document.querySelector('.chunk-block');
-      } else {
-        anchorEl = document.querySelector('.sentence-active') || document.querySelector('.transcript-line');
-      }
-    }
-
-    if (preserveScrollAnchor && anchorEl && container) {
-      var rect = anchorEl.getBoundingClientRect();
-      var containerRect = container.getBoundingClientRect();
-      anchorRatio = rect.top - containerRect.top;
-    }
+    const container = document.getElementById('main-app-area');
+    const transcriptView = document.getElementById('transcript-vue-container');
+    const chunkView = document.getElementById('chunk-vue-container');
+    const oldView = state.isChunkMode ? chunkView : transcriptView;
+    const oldTop = container?.scrollTop ?? 0;
+    const time = audioPlayer?.currentTime ?? 0;
+    const previous = lastModeSwitch;
+    // The shorter view may clamp scrollTop. Restore the actual prior position on a round trip.
+    const canRestore = previous && previous.mode === newState && previous.chunks === state.chunkItems
+      && Math.abs(previous.time - time) < 0.002
+      && (previous.toTop === null || Math.abs(previous.toTop - oldTop) < 0.75);
+    const anchor = !canRestore && oldTop > 0 && oldView ? scrollAnchor(oldView, container) : null;
+    const transition = { mode: state.isChunkMode, chunks: state.chunkItems, time, fromTop: oldTop, toTop: null };
+    lastModeSwitch = transition;
 
     state.isChunkMode = newState;
-    var transcriptView = document.getElementById('transcript-vue-container');
-    var chunkView = document.getElementById('chunk-vue-container');
     if (transcriptView && chunkView) {
       transcriptView.classList.toggle('reader-view-hidden', newState);
       chunkView.classList.toggle('reader-view-hidden', !newState);
     }
     if (!state.isChunkMode) {
+      endHoldChunkCn();
       state.lastAiPrevTapChunkIndex = -1;
       state.lastAiPrevTapAt = 0;
     }
@@ -68,56 +88,52 @@ export function initChunkControls(deps = {}) {
     if (toggleChunkBtn) toggleChunkBtn.classList.toggle('active', state.isChunkMode);
     if (typeof deps.updateHighlightModeUI === 'function') deps.updateHighlightModeUI();
 
-    if (preserveScrollAnchor) {
+    const runtimeWordCount = Array.isArray(runtimeState.words) ? runtimeState.words.length : 0;
+    if (runtimeWordCount <= 2000) {
       if (state.isChunkMode) renderChunkMode();
       else renderTranscript();
-      updateChunkFocusModeUI();
     }
+    updateChunkFocusModeUI();
 
-    if (!preserveScrollAnchor) {
-      requestAnimationFrame(function () {
-        var forceUpdateUI = getForceUpdateUI();
-        if (typeof forceUpdateUI === 'function' && audioPlayer) forceUpdateUI(audioPlayer.currentTime);
-      });
-      return;
-    }
-
-    requestAnimationFrame(function () {
-      if (preserveScrollAnchor) updateChunkFocusModeUI();
-      var forceUpdateUI = getForceUpdateUI();
+    nextTick(function () {
+      if (lastModeSwitch !== transition) return;
+      const forceUpdateUI = getForceUpdateUI();
       if (typeof forceUpdateUI === 'function' && audioPlayer) {
-        forceUpdateUI(audioPlayer.currentTime);
+        const wasSuppressed = runtimeState.userScrollSuppress;
+        runtimeState.userScrollSuppress = true;
+        try {
+          forceUpdateUI(audioPlayer.currentTime);
+        } finally {
+          runtimeState.userScrollSuppress = wasSuppressed;
+        }
       }
 
-      var newAnchor = null;
-      if (state.isChunkMode) {
-        newAnchor = document.querySelector('.chunk-active');
-      } else {
-        newAnchor = document.querySelector('.sentence-active');
-      }
-
-      if (preserveScrollAnchor && newAnchor && container) {
-        var nextRect = newAnchor.getBoundingClientRect();
-        var currentTop = nextRect.top - container.getBoundingClientRect().top;
-        container.scrollTop += currentTop - anchorRatio;
-      }
+      if (!container) return;
+      const nextAnchor = anchor && readerWord(newState, anchor.index);
+      const nextTop = nextAnchor ? container.scrollTop + nextAnchor.getBoundingClientRect().top - anchor.top : oldTop;
+      container.scrollTop = canRestore ? previous.fromTop : nextTop;
+      transition.toTop = container.scrollTop;
     });
   }
 
-  function setChunkCnVisible(value, persist = true) {
+  function setChunkCnVisible(value) {
     if (!state.isChunkMode) return;
     state.chunkCnVisible = !!value;
-    if (persist) localStorage.setItem('st.chunkCnVisible', String(state.chunkCnVisible));
-    document.querySelectorAll('.chunk-cn').forEach(function (el) {
-      if (state.chunkCnVisible) el.classList.remove('hidden-cn');
-      else el.classList.add('hidden-cn');
-    });
+    localStorage.setItem('st.chunkCnVisible', String(state.chunkCnVisible));
     bridgeToPinia();
   }
 
   function toggleChunkCn() {
     if (!state.isChunkMode) return;
-    setChunkCnVisible(!state.chunkCnVisible, true);
+    if (state.chunkCnMode === 'focus') {
+      const hovered = getHoveredReaderChunkIndex(document);
+      const index = hovered >= 0 ? hovered : state.lastActiveChunkIndex;
+      if (state.chunkItems[index]?.ch?.trim()) {
+        getPiniaRuntimeStores()?.chunk?.toggleFocusedChunkTranslation(index);
+      }
+      return;
+    }
+    setChunkCnVisible(!state.chunkCnVisible);
   }
 
   function updateChunkCnHoldBtn() {
@@ -129,6 +145,7 @@ export function initChunkControls(deps = {}) {
   }
 
   function toggleChunkCnHoldMode() {
+    endHoldChunkCn();
     state.chunkCnHoldMode = !state.chunkCnHoldMode;
     localStorage.setItem('st.chunkCnHoldMode', String(state.chunkCnHoldMode));
     updateChunkCnHoldBtn();
@@ -136,26 +153,18 @@ export function initChunkControls(deps = {}) {
 
   function beginHoldChunkCn() {
     if (!state.isChunkMode) return;
-    if (state.isHoldingChunkCn) return;
+    const chunkStore = getPiniaRuntimeStores()?.chunk;
+    if (chunkStore) {
+      const hovered = state.chunkCnMode === 'focus' ? getHoveredReaderChunkIndex(document) : -1;
+      chunkStore.heldChunkTranslationIndex = hovered >= 0 ? hovered : null;
+    }
     state.isHoldingChunkCn = true;
-    state.holdPrevChunkCnVisible = state.chunkCnVisible;
-    var container = document.getElementById('transcript-container');
-    if (!container) return;
-    holdPrevHadFocusClass = container.classList.contains('cn-mode-focus');
-    if (!holdPrevHadFocusClass) container.classList.add('cn-mode-focus');
-    if (!state.chunkCnVisible) setChunkCnVisible(true, false);
   }
 
   function endHoldChunkCn() {
-    if (!state.isChunkMode) return;
-    if (!state.isHoldingChunkCn) return;
     state.isHoldingChunkCn = false;
-    var container = document.getElementById('transcript-container');
-    if (container && holdPrevHadFocusClass === false) container.classList.remove('cn-mode-focus');
-    if (state.holdPrevChunkCnVisible === false) setChunkCnVisible(false, false);
-    state.holdPrevChunkCnVisible = null;
-    holdPrevHadFocusClass = null;
-    bridgeToPinia();
+    const chunkStore = getPiniaRuntimeStores()?.chunk;
+    if (chunkStore) chunkStore.heldChunkTranslationIndex = null;
   }
 
   function updateChunkFocusModeUI() {
